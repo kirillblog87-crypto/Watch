@@ -1,4 +1,5 @@
-# Builds only apps/f1 -> f1.wp2app. Run it by hand: Actions -> Build F1 -> Run workflow.
+# Builds apps/f1 -> f1.wp2app. Run it by hand: Actions -> Build F1 -> Run workflow.
+# This repo holds only apps/f1. The build files (Makefile, scripts) are taken from the public fmctools/apps repo.
 name: Build F1
 
 on:
@@ -13,7 +14,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          path: mine
+
+      - name: Get the build files
+        run: |
+          git clone --depth 1 https://github.com/fmctools/apps.git upstream
+          rm -rf upstream/apps/f1
+          cp -r mine/apps/f1 upstream/apps/f1
+          # if the workspace lists apps one by one, add f1 to the list
+          if ! grep -q '"\*"' upstream/apps/Cargo.toml && ! grep -q '"f1"' upstream/apps/Cargo.toml; then
+            sed -i '0,/members *= *\[/s//members = ["f1", /' upstream/apps/Cargo.toml
+          fi
+          cat upstream/apps/Cargo.toml
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -29,19 +41,16 @@ jobs:
           tar -xzf "$RUNNER_TEMP/resvg.tar.gz" -C "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: apps -> ../target
-
       - uses: astral-sh/setup-uv@v10.3.3
         with:
-          enable-cache: true
+          enable-cache: false
 
       - name: Build f1
+        working-directory: upstream
         run: make build APP=f1
 
       - uses: actions/upload-artifact@v7
         with:
           name: f1-wp2app
-          path: target/f1.wp2app
+          path: upstream/target/f1.wp2app
           if-no-files-found: error
