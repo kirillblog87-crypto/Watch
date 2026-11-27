@@ -1,5 +1,5 @@
 # Builds apps/f1 -> f1.wp2app. Run it by hand: Actions -> Build F1 -> Run workflow.
-# This repo holds only apps/f1. The build files (Makefile, scripts) are taken from the public fmctools/apps repo.
+# The app is uploaded as f1-watch.zip. The build files (Makefile, scripts) are taken from the public fmctools/apps repo.
 name: Build F1
 
 on:
@@ -19,8 +19,10 @@ jobs:
       - name: Get the build files
         run: |
           git clone --depth 1 https://github.com/fmctools/apps.git upstream
+          mkdir unpacked
+          unzip -q mine/f1-watch.zip -d unpacked
           rm -rf upstream/apps/f1
-          cp -r mine/apps/f1 upstream/apps/f1
+          cp -r unpacked/apps/f1 upstream/apps/f1
           # if the workspace lists apps one by one, add f1 to the list
           if ! grep -q '"\*"' upstream/apps/Cargo.toml && ! grep -q '"f1"' upstream/apps/Cargo.toml; then
             sed -i '0,/members *= *\[/s//members = ["f1", /' upstream/apps/Cargo.toml
